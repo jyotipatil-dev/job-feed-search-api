@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Feed Search</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            margin: 0;
+            padding: 30px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            color: #2563eb;
+            text-align: center;
+        }
+
+        input:not([type="checkbox"]) {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 10px 5px 10px 0;
+            border-radius: 6px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .clear-btn {
+            background: #6b7280;
+        }
+
+        .job {
+            border: 1px solid #ddd;
+            padding: 18px;
+            margin-top: 15px;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .job h3 {
+            color: #2563eb;
+            margin-top: 0;
+        }
+
+        .job a {
+            color: #2563eb;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .job a:hover {
+            text-decoration: underline;
+        }
+
+        #status {
+            margin-top: 12px;
+            color: #555;
+        }
+
+        .filters {
+            margin: 12px 0;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Job Feed Search</h1>
+
+    <p>Find fresher-friendly job opportunities.</p>
+
+    <input
+        type="text"
+        id="city"
+        placeholder="Enter city (e.g. Pune)"
+    >
+
+    <input
+        type="text"
+        id="role"
+        placeholder="Enter job role (e.g. Analyst)"
+    >
+
+    <div class="filters">
+        <label>
+            <input type="checkbox" id="fresher" checked>
+            Fresher jobs only
+        </label>
+    </div>
+
+    <button onclick="searchJobs()">Search Jobs</button>
+
+    <button class="clear-btn" onclick="clearSearch()">
+        Clear
+    </button>
+
+    <h2 id="count">Available Jobs</h2>
+
+    <p id="status"></p>
+
+    <div id="results"></div>
+
+</div>
+
+<script>
+
+const API_URL = "http://127.0.0.1:8000/jobs";
+
+async function searchJobs() {
+
+    const city = document.getElementById("city").value.trim();
+    const role = document.getElementById("role").value.trim();
+    const fresher = document.getElementById("fresher").checked;
+
+    const params = new URLSearchParams();
+
+    if (city) {
+        params.append("city", city);
+    }
+
+    if (role) {
+        params.append("role", role);
+    }
+
+    params.append("fresher_only", String(fresher));
+
+    const results = document.getElementById("results");
+    const count = document.getElementById("count");
+    const status = document.getElementById("status");
+
+    results.innerHTML = "";
+    count.innerText = "Available Jobs";
+    status.innerText = "Loading jobs...";
+
+    try {
+
+        const response = await fetch(
+            API_URL + "?" + params.toString()
+        );
+
+        if (!response.ok) {
+            throw new Error("HTTP Error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        count.innerText = "Available Jobs: " + data.count;
+
+        status.innerText = "";
+
+        if (!data.jobs || data.jobs.length === 0) {
+            results.innerHTML = "<p>No matching jobs found.</p>";
+            return;
+        }
+
+        data.jobs.forEach(job => {
+
+            const card = document.createElement("div");
+            card.className = "job";
+
+            const title = document.createElement("h3");
+            title.textContent = job.title;
+
+            const company = document.createElement("p");
+            company.textContent = "Company: " + job.company;
+
+            const location = document.createElement("p");
+            location.textContent = "City: " + job.city;
+
+            const experience = document.createElement("p");
+            experience.textContent = "Experience: " + job.experience;
+
+            const posted = document.createElement("p");
+            posted.textContent = "Posted: " + job.posted_on;
+
+            card.appendChild(title);
+            card.appendChild(company);
+            card.appendChild(location);
+            card.appendChild(experience);
+            card.appendChild(posted);
+
+            if (job.url) {
+                const link = document.createElement("a");
+                link.href = job.url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "View Job";
+
+                card.appendChild(link);
+            }
+
+            results.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        count.innerText = "Connection Error";
+
+        status.innerText =
+            "Unable to connect to API: " + error.message;
+
+        console.error("API Error:", error);
+
+    }
+
+}
+
+function clearSearch() {
+
+    document.getElementById("city").value = "";
+    document.getElementById("role").value = "";
+    document.getElementById("fresher").checked = true;
+
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("count").innerText = "Available Jobs";
+    document.getElementById("status").innerText = "";
+
+}
+
+</script>
+
+</body>
+</html>
